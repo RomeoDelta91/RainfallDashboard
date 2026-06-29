@@ -11,6 +11,24 @@ Streamlit-dashboard voor CHIRPS dagneerslag boven Suriname. De app maakt:
 
 De grote NetCDF- en shapefile-data worden niet in GitHub opgeslagen. Gebruik lokale paden of upload bestanden in de app.
 
+## Aanbevolen datahosting
+
+De district-shapefile is klein genoeg om als zip in de repository te zetten, bijvoorbeeld:
+
+```text
+data/DistriktenSuriname.zip
+```
+
+De NetCDF van ruim 500 MB moet niet als normaal GitHub-bestand worden opgeslagen. GitHub blokkeert gewone repository-bestanden boven 100 MiB. Gebruik hiervoor bij voorkeur een GitHub Release asset:
+
+1. Ga naar `Releases` in de GitHub repository.
+2. Maak een release, bijvoorbeeld tag `data-v1`.
+3. Upload `Suriname_daily_rainfall1982_2025.nc` als release asset.
+4. Kopieer de downloadlink van de asset.
+5. Kies in de app bij `NetCDF` voor `URL` en plak die link.
+
+De app downloadt URL-data naar een lokale cache. Bij volgende runs wordt dezelfde download hergebruikt zolang de cache bestaat.
+
 ## Lokale standaarddata
 
 De app gebruikt standaard deze paden als ze bestaan:
@@ -19,6 +37,11 @@ De app gebruikt standaard deze paden als ze bestaan:
 D:\data\netCDF4_landelijk data\Suriname_daily_rainfall1982_2025.nc
 C:\Users\rites\OneDrive\Desktop\shapefiles\DistrictenSHP\DistriktenSuriname.shp
 ```
+
+Je kunt ook een GitHub/raw URL invullen:
+
+- NetCDF: GitHub Release asset URL, bijvoorbeeld `https://github.com/RomeoDelta91/RainfallDashboard/releases/download/data-v1/Suriname_daily_rainfall1982_2025.nc`
+- Shapefile: zip-URL met minstens `.shp`, `.dbf`, `.shx` en `.prj`
 
 ## Installatie
 

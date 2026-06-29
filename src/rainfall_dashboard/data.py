@@ -1,9 +1,12 @@
 from __future__ import annotations
 
+import hashlib
 import tempfile
+import urllib.request
 import zipfile
 from pathlib import Path
 from typing import Iterable
+from urllib.parse import unquote, urlparse
 
 import geopandas as gpd
 import numpy as np
@@ -15,11 +18,51 @@ DEFAULT_NETCDF_PATH = Path(r"D:\data\netCDF4_landelijk data\Suriname_daily_rainf
 DEFAULT_SHAPEFILE_PATH = Path(
     r"C:\Users\rites\OneDrive\Desktop\shapefiles\DistrictenSHP\DistriktenSuriname.shp"
 )
+CACHE_DIR = Path(tempfile.gettempdir()) / "suriname_rainfall_dashboard"
 
 
 def open_rainfall_dataset(path: str | Path) -> xr.Dataset:
     """Open a CHIRPS-like NetCDF dataset without loading all values into memory."""
     return xr.open_dataset(Path(path))
+
+
+def download_to_cache(url: str, suffix: str | None = None) -> Path:
+    """Download a URL once to a local cache path and return that path."""
+    CACHE_DIR.mkdir(parents=True, exist_ok=True)
+    normalized_url = normalize_github_url(url)
+    parsed = urlparse(normalized_url)
+    name = Path(unquote(parsed.path)).name
+    if not name:
+        name = "download"
+    if suffix and not name.lower().endswith(suffix.lower()):
+        name = f"{name}{suffix}"
+
+    digest = hashlib.sha256(normalized_url.encode("utf-8")).hexdigest()[:16]
+    target = CACHE_DIR / f"{digest}_{name}"
+    if target.exists() and target.stat().st_size > 0:
+        return target
+
+    with urllib.request.urlopen(normalized_url) as response, target.open("wb") as output:
+        while True:
+            chunk = response.read(1024 * 1024)
+            if not chunk:
+                break
+            output.write(chunk)
+    return target
+
+
+def normalize_github_url(url: str) -> str:
+    """Convert common GitHub browser file URLs to raw URLs."""
+    parsed = urlparse(url.strip())
+    if parsed.netloc.lower() != "github.com":
+        return url.strip()
+
+    parts = parsed.path.strip("/").split("/")
+    if len(parts) >= 5 and parts[2] == "blob":
+        owner, repo, _, branch = parts[:4]
+        path = "/".join(parts[4:])
+        return f"https://raw.githubusercontent.com/{owner}/{repo}/{branch}/{path}"
+    return url.strip()
 
 
 def infer_dataset_fields(ds: xr.Dataset) -> dict[str, str]:
@@ -102,6 +145,23 @@ def materialize_uploaded_shapefile(uploaded_files: Iterable) -> Path | None:
             (temp_dir / file.name).write_bytes(file.getvalue())
 
     shp_files = list(temp_dir.rglob("*.shp"))
+    return shp_files[0] if shp_files else None
+
+
+def materialize_remote_shapefile(url: str) -> Path | None:
+    """Download a zipped shapefile from a URL and return the extracted .shp path."""
+    if not url:
+        return None
+
+    archive_path = download_to_cache(url)
+    if archive_path.suffix.lower() != ".zip":
+        return archive_path if archive_path.suffix.lower() == ".shp" else None
+
+    extract_dir = CACHE_DIR / archive_path.stem
+    extract_dir.mkdir(parents=True, exist_ok=True)
+    with zipfile.ZipFile(archive_path) as archive:
+        archive.extractall(extract_dir)
+    shp_files = list(extract_dir.rglob("*.shp"))
     return shp_files[0] if shp_files else None
 
 

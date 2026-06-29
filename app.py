@@ -23,7 +23,9 @@ from rainfall_dashboard.data import (  # noqa: E402
     DEFAULT_SHAPEFILE_PATH,
     area_mean_daily_series,
     district_name_column,
+    download_to_cache,
     infer_dataset_fields,
+    materialize_remote_shapefile,
     materialize_uploaded_shapefile,
     open_rainfall_dataset,
     read_districts,
@@ -70,9 +72,14 @@ def download_png_button(fig, label: str, filename: str):
 
 with st.sidebar:
     st.header("Data")
-    netcdf_path = st.text_input("NetCDF pad", value=str(DEFAULT_NETCDF_PATH))
+    netcdf_mode = st.radio("NetCDF", ["Lokaal pad", "URL"], horizontal=True)
+    if netcdf_mode == "URL":
+        netcdf_url = st.text_input("NetCDF URL", placeholder="https://github.com/.../releases/download/.../data.nc")
+        netcdf_path = str(download_to_cache(netcdf_url, suffix=".nc")) if netcdf_url else ""
+    else:
+        netcdf_path = st.text_input("NetCDF pad", value=str(DEFAULT_NETCDF_PATH))
 
-    shapefile_mode = st.radio("Shapefile", ["Lokaal pad", "Upload"], horizontal=True)
+    shapefile_mode = st.radio("Shapefile", ["Lokaal pad", "Upload", "URL zip"], horizontal=True)
     uploaded_shape_path = None
     if shapefile_mode == "Upload":
         uploads = st.file_uploader(
@@ -82,6 +89,10 @@ with st.sidebar:
         )
         uploaded_shape_path = materialize_uploaded_shapefile(uploads)
         shapefile_path = str(uploaded_shape_path) if uploaded_shape_path else ""
+    elif shapefile_mode == "URL zip":
+        shapefile_url = st.text_input("Shapefile zip URL", placeholder="https://raw.githubusercontent.com/.../districts.zip")
+        remote_shape_path = materialize_remote_shapefile(shapefile_url) if shapefile_url else None
+        shapefile_path = str(remote_shape_path) if remote_shape_path else ""
     else:
         shapefile_path = st.text_input("Shapefile pad", value=str(DEFAULT_SHAPEFILE_PATH))
 
@@ -94,11 +105,11 @@ with st.sidebar:
 st.title("Suriname Rainfall Dashboard")
 
 if not Path(netcdf_path).exists():
-    st.error("NetCDF-bestand niet gevonden. Controleer het pad of upload/kopieer de dataset lokaal.")
+    st.error("NetCDF-bestand niet gevonden. Controleer het pad of vul een geldige URL in.")
     st.stop()
 
 if shapefile_path and not Path(shapefile_path).exists():
-    st.error("Shapefile niet gevonden. Controleer het pad of upload de shapefile als zip.")
+    st.error("Shapefile niet gevonden. Controleer het pad, uploadbestand of de zip-URL.")
     st.stop()
 
 districts = load_districts(shapefile_path) if shapefile_path else None
