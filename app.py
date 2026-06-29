@@ -30,6 +30,7 @@ from rainfall_dashboard.data import (  # noqa: E402
     open_rainfall_dataset,
     read_districts,
 )
+from rainfall_dashboard.map_view import district_leaflet_map  # noqa: E402
 from rainfall_dashboard.plotting import (  # noqa: E402
     forecast_figure,
     gev_cdf_figure,
@@ -125,6 +126,15 @@ with top_cols[1]:
     rain_title = st.text_input("Titel regenduurlijnen", "Regenduurlijnen Suriname")
 with top_cols[2]:
     idf_title = st.text_input("Titel IDF-curves", "IDF-curves Suriname")
+
+if districts is not None:
+    from streamlit_folium import st_folium
+
+    st.subheader("Kaart")
+    district_map = district_leaflet_map(districts, district_col, district)
+    st_folium(district_map, use_container_width=True, height=460, returned_objects=[])
+else:
+    st.warning("Geen shapefile geladen. Upload een zip of gebruik een shapefile URL om de kaart en districtsselectie te tonen.")
 
 title_cols = st.columns([1, 1])
 with title_cols[0]:

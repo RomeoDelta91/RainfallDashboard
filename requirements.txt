@@ -1,4 +1,6 @@
 streamlit>=1.36
+streamlit-folium>=0.22
+folium>=0.17
 xarray>=2024.6
 netCDF4>=1.6
 h5netcdf>=1.3
