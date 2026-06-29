@@ -1,0 +1,24 @@
+[project]
+name = "suriname-rainfall-dashboard"
+version = "0.1.0"
+description = "Streamlit dashboard for CHIRPS rainfall, IDF curves, GEV-CDF plots, and ARIMA/SARIMA forecasts for Suriname."
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+  "streamlit>=1.36",
+  "xarray>=2024.6",
+  "netCDF4>=1.6",
+  "h5netcdf>=1.3",
+  "geopandas>=0.14",
+  "shapely>=2.0",
+  "regionmask>=0.11",
+  "scipy>=1.12",
+  "statsmodels>=0.14",
+  "plotly>=5.22",
+  "kaleido>=0.2.1",
+  "pandas>=2.2",
+  "numpy>=1.26",
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]

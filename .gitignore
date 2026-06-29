@@ -1,0 +1,13 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.streamlit/secrets.toml
+data/
+*.nc
+*.nc4
+*.tif
+*.zip
+*.png
+*.html
+*.log
